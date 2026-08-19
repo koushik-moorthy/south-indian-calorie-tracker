@@ -5,6 +5,7 @@ import type { WeightEntry } from "@/lib/types";
 import type { PlanProfile, StoredPlan } from "@/lib/plan";
 import { createPlan, saveSettings } from "@/lib/api";
 import { todayKey } from "@/lib/dates";
+import { planSafetyDisclaimer, planTargetDate } from "@/lib/planPresentation";
 import BmiBar from "./BmiBar";
 import ProgressChart from "./ProgressChart";
 import WeightCheckIn from "./WeightCheckIn";
@@ -56,12 +57,13 @@ export default function PlanPanel({
   const latestWeight = weights.length ? weights[weights.length - 1].weightKg : null;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="ui-card overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-5 py-3 text-left"
+        className="flex min-h-14 w-full items-center justify-between px-5 py-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
         aria-expanded={open}
+        aria-controls="plan-panel"
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
           🎯 Your Plan
@@ -75,11 +77,16 @@ export default function PlanPanel({
             {plan ? `${plan.result.dailyCalories.toLocaleString()} kcal/day` : "Set up"}
           </span>
         </span>
-        <span className="text-slate-400">{open ? "▲" : "▼"}</span>
+        <span
+          className={`text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          aria-hidden
+        >
+          ▼
+        </span>
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+        <div id="plan-panel" className="space-y-4 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
           {showForm ? (
             <>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -133,13 +140,14 @@ function PlanSummary({
   const rateAbs = Math.abs(result.weeklyRateKg);
   const maintenance = result.tdee;
   const calorieDiff = maintenance != null ? maintenance - result.dailyCalories : null;
+  const targetDate = planTargetDate(result, profile.targetDate);
 
   return (
     <div className="space-y-4">
       {/* Headline target */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-400">Daily target</p>
+          <p className="ui-eyebrow">Daily target</p>
           <p className="text-3xl font-bold text-brand-600 dark:text-brand-500">
             {result.dailyCalories.toLocaleString()}
             <span className="ml-1 text-base font-normal text-slate-400">kcal</span>
@@ -147,14 +155,14 @@ function PlanSummary({
           {rateAbs > 0 && (
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {losing ? "Lose" : "Gain"} ~{rateAbs} kg/week → {profile.goalWeightKg} kg by{" "}
-              {profile.targetDate}
+              {targetDate}
             </p>
           )}
         </div>
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="ui-secondary shrink-0 px-3 py-1.5"
         >
           Edit plan
         </button>
@@ -163,7 +171,7 @@ function PlanSummary({
       {/* Maintenance + deficit/surplus, as tidy stat tiles */}
       {maintenance != null && (
         <div className="flex gap-2">
-          <div className="flex-1 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800">
+          <div className="ui-card-flat flex-1 px-3 py-2">
             <div className="text-xs text-slate-500 dark:text-slate-400">Maintenance</div>
             <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {maintenance.toLocaleString()}
@@ -171,7 +179,7 @@ function PlanSummary({
             </div>
           </div>
           {calorieDiff != null && Math.abs(calorieDiff) >= 25 && (
-            <div className="flex-1 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800">
+            <div className="ui-card-flat flex-1 px-3 py-2">
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Daily {calorieDiff > 0 ? "deficit" : "surplus"}
               </div>
@@ -186,28 +194,33 @@ function PlanSummary({
 
       {!result.feasible && result.adjustedTargetDate && (
         <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-          That timeframe needs a faster-than-safe pace. A realistic target date is{" "}
-          <span className="font-semibold">{result.adjustedTargetDate}</span>.
+          That timeframe needs a faster-than-safe pace. The displayed target uses a safer pace.
         </p>
       )}
 
       {/* BMI now + at goal */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <BmiBar weightKg={currentWeight} heightCm={profile.heightCm} label="BMI now" />
-        <BmiBar weightKg={profile.goalWeightKg} heightCm={profile.heightCm} label="BMI at goal" />
+        <BmiBar
+          weightKg={profile.goalWeightKg}
+          heightCm={profile.heightCm}
+          label="BMI at goal"
+        />
       </div>
 
       {/* Daily macro targets */}
       {result.macros && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {([
-            ["Protein", result.macros.protein_g],
-            ["Carbs", result.macros.carbs_g],
-            ["Fat", result.macros.fat_g],
-            ["Fiber", result.macros.fiber_g],
-            ["Sugar", result.macros.sugar_g],
-          ] as const).map(([label, g]) => (
-            <div key={label} className="rounded-lg bg-slate-50 px-3 py-2 text-center dark:bg-slate-800">
+          {(
+            [
+              ["Protein", result.macros.protein_g],
+              ["Carbs", result.macros.carbs_g],
+              ["Fat", result.macros.fat_g],
+              ["Fiber", result.macros.fiber_g],
+              ["Sugar", result.macros.sugar_g],
+            ] as const
+          ).map(([label, g]) => (
+            <div key={label} className="ui-card-flat px-3 py-2 text-center">
               <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {g}
                 <span className="ml-0.5 text-xs font-normal text-slate-400">g</span>
@@ -219,7 +232,7 @@ function PlanSummary({
       )}
 
       {result.summary && (
-        <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <p className="ui-card-flat p-3 text-sm text-slate-600 dark:text-slate-300">
           {result.summary}
         </p>
       )}
@@ -233,7 +246,7 @@ function PlanSummary({
           startWeightKg={plan.startWeightKg}
           goalWeightKg={profile.goalWeightKg}
           startDate={plan.startDate}
-          targetDate={profile.targetDate}
+          targetDate={targetDate}
           weights={weights}
         />
       </div>
@@ -241,8 +254,7 @@ function PlanSummary({
       <WeightCheckIn weights={weights} onAdd={onAddWeight} onRemove={onRemoveWeight} />
 
       <p className="text-xs text-slate-400">
-        {result.safetyNote ? `${result.safetyNote} ` : ""}These are estimates, not medical
-        advice — consult a professional before significant changes.
+        {planSafetyDisclaimer(result.safetyNote)}
       </p>
     </div>
   );

@@ -40,13 +40,13 @@ export default function WeightCheckIn({ weights, onAdd, onRemove }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+    <div className="ui-card-flat p-3">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           Daily weight check-in
         </h4>
         {todayEntry && (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">
+          <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">
             Today: {todayEntry.weightKg} kg
           </span>
         )}
@@ -61,18 +61,28 @@ export default function WeightCheckIn({ weights, onAdd, onRemove }: Props) {
           max={400}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder={todayEntry ? `Update (${todayEntry.weightKg})` : "Today's weight (kg)"}
-          className="w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+          placeholder={
+            todayEntry ? `Update (${todayEntry.weightKg})` : "Today's weight (kg)"
+          }
+          className="ui-input w-40 px-3 py-1.5 text-sm"
         />
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+          aria-busy={saving}
+          className="ui-primary px-3 py-1.5 text-sm"
         >
           {saving ? "Saving…" : todayEntry ? "Update" : "Log"}
         </button>
       </form>
-      {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mt-1.5 text-xs text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
       {recent.length > 0 && (
         <ul className="mt-3 space-y-1">
@@ -90,7 +100,7 @@ export default function WeightCheckIn({ weights, onAdd, onRemove }: Props) {
                   type="button"
                   onClick={() => onRemove(w.id)}
                   aria-label={`Remove check-in for ${w.recordedOn}`}
-                  className="text-slate-400 transition hover:text-red-600 dark:hover:text-red-400"
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center text-slate-400 transition-colors hover:text-red-600 dark:hover:text-red-400"
                 >
                   ✕
                 </button>

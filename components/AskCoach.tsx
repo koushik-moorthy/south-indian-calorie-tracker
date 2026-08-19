@@ -49,10 +49,8 @@ export default function AskCoach({ entries, plan, dailyGoal }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-        Ask the coach
-      </h2>
+    <section className="ui-card p-5">
+      <h2 className="ui-title">Ask the coach</h2>
       <p className="text-sm text-slate-500 dark:text-slate-400">
         Ask anything — answers use today&apos;s calories &amp; macros.
       </p>
@@ -60,7 +58,7 @@ export default function AskCoach({ entries, plan, dailyGoal }: Props) {
       {history.length > 0 && (
         <div className="mt-4 space-y-3">
           {history.map((x, i) => (
-            <div key={i} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+            <div key={i} className="ui-card-flat p-3">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
                 {x.q}
               </p>
@@ -79,18 +77,26 @@ export default function AskCoach({ entries, plan, dailyGoal }: Props) {
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="e.g. How do I hit my remaining carbs? What can I make with eggs & rice?"
           aria-label="Ask a question"
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-brand-500/30"
+          className="ui-input flex-1"
         />
         <button
           type="submit"
           disabled={loading}
-          className="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={loading}
+          className="ui-primary min-h-11 shrink-0 px-4 py-2 text-sm"
         >
           {loading ? "Thinking…" : "Ask"}
         </button>
       </form>
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mt-2 text-sm text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
     </section>
   );
 }

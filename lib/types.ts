@@ -42,7 +42,49 @@ export interface WeightEntry {
   recordedOn: string; // "YYYY-MM-DD"
 }
 
+/** Stable, client-safe error codes returned by API routes. */
+export type ApiErrorCode =
+  | "NOT_SIGNED_IN"
+  | "RATE_LIMITED"
+  | "INVALID_REQUEST_BODY"
+  | "INVALID_UPLOAD"
+  | "IMAGE_REQUIRED"
+  | "UNSUPPORTED_IMAGE_TYPE"
+  | "IMAGE_TOO_LARGE"
+  | "INVALID_IMAGE_CONTENT"
+  | "FOOD_REQUIRED"
+  | "FOOD_TOO_LONG"
+  | "QUESTION_REQUIRED"
+  | "INVALID_AGE"
+  | "INVALID_SEX"
+  | "INVALID_HEIGHT"
+  | "INVALID_PROFILE_WEIGHT"
+  | "INVALID_BODY_FAT"
+  | "INVALID_ACTIVITY_LEVEL"
+  | "INVALID_GOAL_WEIGHT"
+  | "INVALID_TARGET_DATE"
+  | "TARGET_DATE_NOT_FUTURE"
+  | "MISSING_FOOD_NAME"
+  | "INVALID_CALORIES"
+  | "MISSING_ENTRY_ID"
+  | "EMPTY_FOOD_NAME"
+  | "NOTHING_TO_UPDATE"
+  | "INVALID_WEIGHT"
+  | "MISSING_WEIGHT_ID"
+  | "OPENAI_API_KEY_REQUIRED"
+  | "ANALYZE_TEXT_FAILED"
+  | "ANALYZE_IMAGE_FAILED"
+  | "ASK_FAILED"
+  | "INSIGHTS_FAILED"
+  | "PLAN_FAILED"
+  | "SUGGESTIONS_FAILED"
+  | "PERFORMANCE_FAILED"
+  | "DATABASE_UNAVAILABLE"
+  | "SETTINGS_LOAD_FAILED"
+  | "SETTINGS_SAVE_FAILED";
+
 /** Standard error payload returned by the API routes. */
 export interface ApiError {
   error: string;
+  code: ApiErrorCode;
 }

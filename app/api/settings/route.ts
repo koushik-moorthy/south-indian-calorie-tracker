@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserClient, SETTINGS_TABLE } from "@/lib/supabase";
 import { encryptSecret } from "@/lib/crypto";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ const DEFAULT_MODEL = "gpt-4o-mini";
 export async function GET(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
   try {
     const { data, error } = await auth.supabase
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     console.error("settings GET error:", err);
-    return NextResponse.json({ error: "Could not load settings." }, { status: 502 });
+    return apiError(502, "SETTINGS_LOAD_FAILED");
   }
 }
 
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   let body: {
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   // Only update the fields that were provided, so e.g. saving the goal alone
@@ -94,6 +95,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("settings POST error:", err);
-    return NextResponse.json({ error: "Could not save settings." }, { status: 502 });
+    return apiError(502, "SETTINGS_SAVE_FAILED");
   }
 }

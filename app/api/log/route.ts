@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getUserClient, LOG_TABLE } from "@/lib/supabase";
 import { isoFromAddedAt } from "@/lib/dates";
+import { parseEntryCalories } from "@/lib/calories";
+import { apiError } from "@/lib/apiError";
 import type { LogEntry, Nutrition } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -32,12 +34,10 @@ function rowToEntry(row: LogRow): LogEntry {
   };
 }
 
-const DB_ERROR = "Could not reach the database. Please try again.";
-
 // List the signed-in user's log entries (oldest first).
 export async function GET(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
   try {
     const { data, error } = await auth.supabase
       .from(LOG_TABLE)
@@ -48,25 +48,29 @@ export async function GET(request: Request) {
     return NextResponse.json((data as LogRow[]).map(rowToEntry));
   } catch (err) {
     console.error("log GET error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }
 
 // Add an entry for the signed-in user.
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
 
-  let body: { foodName?: string; calories?: number; nutrition?: Nutrition; addedAt?: number };
+  let body: { foodName?: string; calories?: unknown; nutrition?: Nutrition; addedAt?: number };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   const foodName = String(body.foodName ?? "").trim();
   if (!foodName) {
-    return NextResponse.json({ error: "Missing food name." }, { status: 400 });
+    return apiError(400, "MISSING_FOOD_NAME");
+  }
+  const calories = parseEntryCalories(body.calories);
+  if (calories === null) {
+    return apiError(400, "INVALID_CALORIES");
   }
 
   try {
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
     const row: Record<string, unknown> = {
       user_id: auth.user.id,
       food_name: foodName,
-      calories: Math.max(0, Math.round(Number(body.calories) || 0)),
+      calories,
       nutrition: body.nutrition ?? null,
     };
     if (createdAt) row.created_at = createdAt;
@@ -88,39 +92,43 @@ export async function POST(request: Request) {
     return NextResponse.json(rowToEntry(data as LogRow));
   } catch (err) {
     console.error("log POST error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }
 
 // Update an existing entry's name, calories, and/or macros.
 export async function PATCH(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
 
-  let body: { id?: string; foodName?: string; calories?: number; nutrition?: Nutrition | null };
+  let body: { id?: string; foodName?: string; calories?: unknown; nutrition?: Nutrition | null };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   const id = String(body.id ?? "");
-  if (!id) return NextResponse.json({ error: "Missing entry id." }, { status: 400 });
+  if (!id) return apiError(400, "MISSING_ENTRY_ID");
 
   const update: Record<string, unknown> = {};
   if (body.foodName !== undefined) {
     const name = String(body.foodName).trim();
-    if (!name) return NextResponse.json({ error: "Food name can't be empty." }, { status: 400 });
+    if (!name) return apiError(400, "EMPTY_FOOD_NAME");
     update.food_name = name;
   }
   if (body.calories !== undefined) {
-    update.calories = Math.max(0, Math.round(Number(body.calories) || 0));
+    const calories = parseEntryCalories(body.calories);
+    if (calories === null) {
+      return apiError(400, "INVALID_CALORIES");
+    }
+    update.calories = calories;
   }
   if (body.nutrition !== undefined) {
     update.nutrition = body.nutrition; // object or null
   }
   if (Object.keys(update).length === 0) {
-    return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
+    return apiError(400, "NOTHING_TO_UPDATE");
   }
 
   try {
@@ -135,14 +143,14 @@ export async function PATCH(request: Request) {
     return NextResponse.json(rowToEntry(data as LogRow));
   } catch (err) {
     console.error("log PATCH error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }
 
 // Delete one entry (?id=...) or clear all of the user's entries.
 export async function DELETE(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
 
   const id = new URL(request.url).searchParams.get("id");
   try {
@@ -153,6 +161,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("log DELETE error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }

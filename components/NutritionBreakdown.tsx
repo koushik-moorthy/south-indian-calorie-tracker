@@ -22,14 +22,11 @@ export default function NutritionBreakdown({
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>
       {title && (
-        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">{title}</h3>
+        <h3 className="ui-eyebrow text-slate-500 dark:text-slate-400">{title}</h3>
       )}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {fields.map((f) => (
-          <div
-            key={f.key}
-            className="rounded-lg bg-slate-50 px-3 py-2 text-center dark:bg-slate-800"
-          >
+          <div key={f.key} className="ui-card-flat px-3 py-2 text-center">
             <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {nutrition[f.key]}
               <span className="ml-0.5 text-xs font-normal text-slate-400">{f.unit}</span>

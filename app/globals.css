@@ -4,12 +4,110 @@
 
 :root {
   color-scheme: light;
+  --page-bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-raised: #ffffff;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --ink: #0f172a;
+  --muted: #64748b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-card,
+  .ui-card-flat,
+  .ui-primary,
+  .ui-danger,
+  .ui-secondary,
+  .ui-input,
+  .ui-icon-button {
+    transition: none;
+  }
 }
 
 html.dark {
   color-scheme: dark;
+  --page-bg: #0b1120;
+  --surface: #111827;
+  --surface-subtle: #172033;
+  --surface-raised: #172033;
+  --line: #263449;
+  --line-strong: #3a4a63;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased transition-colors dark:bg-slate-950 dark:text-slate-100;
+  @apply text-slate-900 antialiased transition-colors dark:text-slate-100;
+  background-color: var(--page-bg);
+  background-image: radial-gradient(
+    circle at 50% -10%,
+    rgba(249, 115, 22, 0.07),
+    transparent 38rem
+  );
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950;
+}
+
+@layer components {
+  .ui-card {
+    @apply rounded-2xl border bg-white shadow-sm transition-[border-color,box-shadow,background-color,transform] duration-200 ease-out dark:bg-slate-900;
+    border-color: var(--line);
+    background: var(--surface);
+  }
+
+  .ui-card:hover {
+    @apply shadow-md;
+    border-color: var(--line-strong);
+  }
+
+  .ui-card-flat {
+    @apply rounded-xl border bg-white/80 transition-colors duration-200 dark:bg-slate-900/80;
+    border-color: var(--line);
+    background: var(--surface-raised);
+  }
+
+  .ui-title {
+    @apply text-lg font-semibold tracking-[-0.01em] text-slate-900 dark:text-slate-100;
+  }
+
+  .ui-eyebrow {
+    @apply text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400;
+  }
+
+  .ui-primary {
+    @apply rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-brand-700 hover:shadow active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-none;
+  }
+
+  .ui-danger {
+    @apply rounded-lg bg-red-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-red-700 hover:shadow active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .ui-secondary {
+    @apply rounded-lg border px-4 py-2 text-sm font-semibold transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out hover:bg-slate-50 active:translate-y-px dark:hover:bg-slate-800;
+    border-color: var(--line-strong);
+    color: var(--muted);
+  }
+
+  .ui-input {
+    @apply w-full rounded-lg border bg-white px-3 py-2 text-base outline-none transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-brand-500/30;
+    border-color: var(--line-strong);
+  }
+
+  .ui-icon-button {
+    @apply inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border transition-[background-color,border-color,color,transform] duration-150 ease-out hover:bg-slate-50 active:scale-95 dark:hover:bg-slate-800;
+    border-color: var(--line-strong);
+    color: var(--muted);
+  }
+
 }

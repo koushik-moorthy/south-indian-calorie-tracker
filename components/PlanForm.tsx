@@ -25,8 +25,7 @@ function defaultTargetDate(): string {
   return d.toISOString().slice(0, 10);
 }
 
-const fieldClass =
-  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30";
+const fieldClass = "ui-input text-sm";
 const labelClass = "mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400";
 
 export default function PlanForm({
@@ -136,12 +135,18 @@ export default function PlanForm({
       </div>
 
       {(localError || error) && (
-        <p className="text-sm text-red-600">{localError || error}</p>
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {localError || error}
+        </p>
       )}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={submitting}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          className="ui-primary px-4 py-2 text-sm"
+        >
           {submitting ? "Building your plan…" : "Calculate my plan"}
         </button>
         {onCancel && (

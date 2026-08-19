@@ -46,8 +46,9 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
   // ---- Edit / set form ----
   if (editing || goal === null) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">Daily Calorie Goal</h2>
+      <section className="ui-card p-5">
+        <p className="ui-eyebrow mb-2 text-brand-600 dark:text-brand-500">Daily target</p>
+        <h2 className="ui-title mb-1">Daily Calorie Goal</h2>
         <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
           Set a goal and watch it count down as you log food.
         </p>
@@ -60,13 +61,14 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
             onChange={(e) => setInput(e.target.value)}
             placeholder="e.g. 2000"
             autoFocus={editing}
-            className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+            className="ui-input w-32"
           />
           <span className="text-sm text-slate-500 dark:text-slate-400">kcal / day</span>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+            aria-busy={saving}
+            className="ui-primary px-4 py-2 text-sm"
           >
             {saving ? "Saving…" : "Save goal"}
           </button>
@@ -74,13 +76,20 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className="min-h-10 px-1 text-sm font-medium text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             >
               Cancel
             </button>
           )}
         </form>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="mt-2 text-sm text-red-600 dark:text-red-400"
+          >
+            {error}
+          </p>
+        )}
       </section>
     );
   }
@@ -91,14 +100,14 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
   const pct = Math.min(100, Math.max(0, (consumed / goal) * 100));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="ui-card p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Daily Calorie Goal</h2>
+        <h2 className="ui-title">Daily Calorie Goal</h2>
         <div className="flex items-center gap-3 text-sm">
           <button
             type="button"
             onClick={startEdit}
-            className="font-medium text-brand-700 hover:underline dark:text-brand-500"
+            className="min-h-10 px-1 font-medium text-brand-700 transition-colors hover:underline dark:text-brand-400"
           >
             Edit
           </button>
@@ -106,7 +115,7 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
             type="button"
             onClick={() => save(null)}
             disabled={saving}
-            className="font-medium text-slate-400 hover:text-red-600 disabled:opacity-60 dark:hover:text-red-400"
+            className="min-h-10 px-1 font-medium text-slate-400 transition-colors hover:text-red-600 disabled:opacity-60 dark:hover:text-red-400"
           >
             Remove
           </button>
@@ -137,7 +146,14 @@ export default function DailyGoal({ goal, consumed, onSave }: Props) {
         />
       </div>
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mt-2 text-sm text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
     </section>
   );
 }

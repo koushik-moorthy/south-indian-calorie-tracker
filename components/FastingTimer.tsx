@@ -24,10 +24,9 @@ function toLocalInput(d: Date): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-const timeInputClass =
-  "rounded-lg border border-slate-300 px-2 py-1 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30";
+const timeInputClass = "ui-input px-2 py-1 text-sm";
 const linkClass =
-  "text-xs font-medium text-brand-700 hover:underline dark:text-brand-500";
+  "min-h-10 px-1 text-xs font-medium text-brand-700 transition-colors hover:underline dark:text-brand-400";
 
 export default function FastingTimer({ fasting, onChange }: Props) {
   const active = Boolean(fasting.startedAt);
@@ -49,13 +48,15 @@ export default function FastingTimer({ fasting, onChange }: Props) {
     return () => clearInterval(id);
   }, [active]);
 
-  const elapsed = active && fasting.startedAt ? elapsedSeconds(fasting.startedAt, now) : 0;
+  const elapsed =
+    active && fasting.startedAt ? elapsedSeconds(fasting.startedAt, now) : 0;
   const pct = progressPct(elapsed, fasting.targetHours);
   const reached = elapsed >= fasting.targetHours * 3600;
 
   function start() {
     setError(null);
-    const startMs = manualStart && startTimeVal ? new Date(startTimeVal).getTime() : Date.now();
+    const startMs =
+      manualStart && startTimeVal ? new Date(startTimeVal).getTime() : Date.now();
     if (!Number.isFinite(startMs)) {
       setError("Enter a valid start time.");
       return;
@@ -121,19 +122,21 @@ export default function FastingTimer({ fasting, onChange }: Props) {
     todayKey(Date.parse(fasting.lastEndedAt)) === todayKey();
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="ui-card p-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Fasting</h2>
+          <h2 className="ui-title">Fasting</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {active ? "Fast in progress — keep going!" : "Pick a window and start your fast."}
+            {active
+              ? "Fast in progress — keep going!"
+              : "Pick a window and start your fast."}
           </p>
         </div>
         {active ? (
           <button
             type="button"
             onClick={end}
-            className="shrink-0 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+            className="ui-danger shrink-0 px-4 py-2 text-sm"
           >
             End fast
           </button>
@@ -141,7 +144,7 @@ export default function FastingTimer({ fasting, onChange }: Props) {
           <button
             type="button"
             onClick={start}
-            className="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+            className="ui-primary shrink-0 px-4 py-2 text-sm"
           >
             Start fast
           </button>
@@ -152,7 +155,10 @@ export default function FastingTimer({ fasting, onChange }: Props) {
       {!active && (
         <div className="mt-3 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="fast-window" className="text-sm text-slate-600 dark:text-slate-400">
+            <label
+              htmlFor="fast-window"
+              className="text-sm text-slate-600 dark:text-slate-400"
+            >
               Window
             </label>
             <select
@@ -167,7 +173,7 @@ export default function FastingTimer({ fasting, onChange }: Props) {
                   setTarget(Number(v));
                 }
               }}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+              className="ui-input w-auto px-3 py-1.5 text-sm"
             >
               {FASTING_PRESETS.map((h) => (
                 <option key={h} value={h}>
@@ -186,7 +192,7 @@ export default function FastingTimer({ fasting, onChange }: Props) {
                 onBlur={() => setTarget(parseInt(customInput, 10))}
                 placeholder="Hours"
                 aria-label="Custom fasting hours"
-                className="w-24 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+                className="ui-input w-24 px-3 py-1.5 text-sm"
               />
             )}
           </div>
@@ -245,11 +251,19 @@ export default function FastingTimer({ fasting, onChange }: Props) {
         </div>
       )}
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mt-2 text-sm text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
       {!active && lastToday && fasting.lastDurationSec != null && (
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          Last fast today: <span className="font-medium">{formatDuration(fasting.lastDurationSec)}</span>{" "}
+          Last fast today:{" "}
+          <span className="font-medium">{formatDuration(fasting.lastDurationSec)}</span>{" "}
           (target {fasting.targetHours}h).
         </p>
       )}

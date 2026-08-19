@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserClient, WEIGHT_TABLE } from "@/lib/supabase";
+import { isDateKey } from "@/lib/dates";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,9 +11,6 @@ interface WeightRow {
   weight_kg: number | string;
   recorded_on: string;
 }
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DB_ERROR = "Could not reach the database. Please try again.";
 
 function rowToEntry(row: WeightRow) {
   return {
@@ -24,7 +23,7 @@ function rowToEntry(row: WeightRow) {
 // List the signed-in user's weight check-ins (oldest first).
 export async function GET(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
   try {
     const { data, error } = await auth.supabase
       .from(WEIGHT_TABLE)
@@ -35,32 +34,28 @@ export async function GET(request: Request) {
     return NextResponse.json((data as WeightRow[]).map(rowToEntry));
   } catch (err) {
     console.error("weight GET error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }
 
 // Record (or overwrite) a day's weight. One check-in per day via upsert.
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
 
   let body: { weightKg?: number; recordedOn?: string };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   const weight = Number(body.weightKg);
   if (!Number.isFinite(weight) || weight < 25 || weight > 400) {
-    return NextResponse.json(
-      { error: "Enter a weight between 25 and 400 kg." },
-      { status: 400 }
-    );
+    return apiError(400, "INVALID_WEIGHT");
   }
   const today = new Date().toISOString().slice(0, 10);
-  const recordedOn =
-    body.recordedOn && DATE_RE.test(body.recordedOn) ? body.recordedOn : today;
+  const recordedOn = isDateKey(body.recordedOn) ? body.recordedOn : today;
 
   try {
     const { data, error } = await auth.supabase
@@ -79,17 +74,17 @@ export async function POST(request: Request) {
     return NextResponse.json(rowToEntry(data as WeightRow));
   } catch (err) {
     console.error("weight POST error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }
 
 // Delete one check-in by id.
 export async function DELETE(request: Request) {
   const auth = await getUserClient(request);
-  if (!auth) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (!auth) return apiError(401, "NOT_SIGNED_IN");
 
   const id = new URL(request.url).searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Missing id." }, { status: 400 });
+  if (!id) return apiError(400, "MISSING_WEIGHT_ID");
 
   try {
     const { error } = await auth.supabase
@@ -101,6 +96,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("weight DELETE error:", err);
-    return NextResponse.json({ error: DB_ERROR }, { status: 502 });
+    return apiError(502, "DATABASE_UNAVAILABLE");
   }
 }

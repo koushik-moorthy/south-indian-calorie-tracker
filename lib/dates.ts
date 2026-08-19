@@ -21,6 +21,20 @@ export function todayKey(now: number | Date = Date.now()): string {
   return dayKey(now);
 }
 
+/** Whether a value is a real calendar date in YYYY-MM-DD form. */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return (
+    Number.isFinite(date.getTime()) &&
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() + 1 === month &&
+    date.getUTCDate() === day
+  );
+}
+
 /** A day key shifted by a whole number of days (handles month/year rollover). */
 export function shiftDayKey(key: string, deltaDays: number): string {
   const [y, m, d] = key.split("-").map(Number);

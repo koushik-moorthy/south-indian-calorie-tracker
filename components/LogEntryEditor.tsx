@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { LogEntry, Nutrition } from "@/lib/types";
 import { NUTRIENT_FIELDS } from "@/lib/nutrition";
+import { MAX_CALORIES_PER_ENTRY, parseEntryCalories } from "@/lib/calories";
 
 interface Props {
   entry: LogEntry;
@@ -14,8 +15,7 @@ interface Props {
   onClose: () => void;
 }
 
-const fieldClass =
-  "w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30";
+const fieldClass = "ui-input px-2.5 py-1.5 text-sm";
 
 export default function LogEntryEditor({ entry, onSave, onClose }: Props) {
   const [name, setName] = useState(entry.foodName);
@@ -36,13 +36,13 @@ export default function LogEntryEditor({ entry, onSave, onClose }: Props) {
     setError(null);
 
     const food = name.trim();
-    const kcal = parseInt(calories, 10);
+    const kcal = parseEntryCalories(calories);
     if (!food) {
       setError("Food name can't be empty.");
       return;
     }
-    if (!Number.isFinite(kcal) || kcal < 0) {
-      setError("Enter calories (0 or more).");
+    if (kcal === null) {
+      setError(`Enter calories between 0 and ${MAX_CALORIES_PER_ENTRY.toLocaleString()}.`);
       return;
     }
 
@@ -70,8 +70,9 @@ export default function LogEntryEditor({ entry, onSave, onClose }: Props) {
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
-      className="space-y-2 rounded-lg border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/10"
+      className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/10"
     >
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -85,6 +86,7 @@ export default function LogEntryEditor({ entry, onSave, onClose }: Props) {
           type="number"
           inputMode="numeric"
           min={0}
+          max={MAX_CALORIES_PER_ENTRY}
           value={calories}
           onChange={(e) => setCalories(e.target.value)}
           placeholder="kcal"
@@ -115,18 +117,26 @@ export default function LogEntryEditor({ entry, onSave, onClose }: Props) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={saving}
+          className="ui-primary px-3 py-1.5 text-sm"
         >
           {saving ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          className="min-h-10 px-1 text-sm font-medium text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
         >
           Cancel
         </button>
-        {error && <span className="text-sm text-red-600">{error}</span>}
+        {error && (
+          <span
+            role="alert"
+            className="text-sm text-red-600 dark:text-red-400"
+          >
+            {error}
+          </span>
+        )}
       </div>
     </form>
   );

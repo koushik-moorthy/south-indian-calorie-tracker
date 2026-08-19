@@ -4,6 +4,8 @@ import { rateLimit } from "@/lib/rateLimit";
 import { getUserOpenAI, NoApiKeyError } from "@/lib/userOpenAI";
 import { runJsonCompletion, PLAN_SYSTEM_PROMPT } from "@/lib/openai";
 import { parsePlan, type ActivityLevel, type Sex } from "@/lib/plan";
+import { apiError } from "@/lib/apiError";
+import type { ApiErrorCode } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -28,28 +30,28 @@ interface ProfileInput {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Validate the profile; returns an error message or null if valid. */
-function validate(p: ProfileInput): string | null {
+/** Validate the profile; returns a client-safe error code or null if valid. */
+function validate(p: ProfileInput): ApiErrorCode | null {
   if (!Number.isFinite(p.age) || p.age < 13 || p.age > 100)
-    return "Age must be between 13 and 100.";
-  if (p.sex !== "male" && p.sex !== "female") return "Please select a sex.";
+    return "INVALID_AGE";
+  if (p.sex !== "male" && p.sex !== "female") return "INVALID_SEX";
   if (!Number.isFinite(p.heightCm) || p.heightCm < 80 || p.heightCm > 250)
-    return "Height must be between 80 and 250 cm.";
+    return "INVALID_HEIGHT";
   if (!Number.isFinite(p.weightKg) || p.weightKg < 25 || p.weightKg > 400)
-    return "Weight must be between 25 and 400 kg.";
+    return "INVALID_PROFILE_WEIGHT";
   if (
     p.bodyFatPct !== null &&
     (!Number.isFinite(p.bodyFatPct) || p.bodyFatPct < 3 || p.bodyFatPct > 60)
   )
-    return "Body fat % must be between 3 and 60, or left blank.";
+    return "INVALID_BODY_FAT";
   if (!ACTIVITY_LEVELS.includes(p.activityLevel))
-    return "Please select an activity level.";
+    return "INVALID_ACTIVITY_LEVEL";
   if (!Number.isFinite(p.goalWeightKg) || p.goalWeightKg < 25 || p.goalWeightKg > 400)
-    return "Goal weight must be between 25 and 400 kg.";
-  if (!DATE_RE.test(p.targetDate)) return "Please choose a valid target date.";
+    return "INVALID_GOAL_WEIGHT";
+  if (!DATE_RE.test(p.targetDate)) return "INVALID_TARGET_DATE";
 
   const today = new Date().toISOString().slice(0, 10);
-  if (p.targetDate <= today) return "Target date must be in the future.";
+  if (p.targetDate <= today) return "TARGET_DATE_NOT_FUTURE";
   return null;
 }
 
@@ -73,27 +75,26 @@ function readProfile(body: unknown): ProfileInput {
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   const rl = rateLimit(`ai:${auth.user.id}`);
   if (!rl.ok) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
+    return apiError(429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
   }
 
   let profile: ProfileInput;
   try {
     profile = readProfile(await request.json());
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   const invalid = validate(profile);
   if (invalid) {
-    return NextResponse.json({ error: invalid }, { status: 400 });
+    return apiError(400, invalid);
   }
 
   const calorieFloor = profile.sex === "female" ? 1200 : 1500;
@@ -120,11 +121,9 @@ export async function POST(request: Request) {
     return NextResponse.json(parsePlan(raw, { calorieFloor }));
   } catch (err) {
     if (err instanceof NoApiKeyError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(400, "OPENAI_API_KEY_REQUIRED");
     }
     console.error("plan error:", err);
-    // Do not leak upstream/internal error detail to the client (logged above).
-    const message = "Something went wrong building your plan.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "PLAN_FAILED");
   }
 }

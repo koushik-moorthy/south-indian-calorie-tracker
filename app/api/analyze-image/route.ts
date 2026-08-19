@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { getUserOpenAI, NoApiKeyError } from "@/lib/userOpenAI";
 import { runJsonCompletion, IMAGE_SYSTEM_PROMPT, parseAnalysis } from "@/lib/openai";
 import { sniffImageMime } from "@/lib/imageType";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 
@@ -13,15 +14,14 @@ const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   const rl = rateLimit(`ai:${auth.user.id}`);
   if (!rl.ok) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
+    return apiError(429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
   }
 
   let file: File | null = null;
@@ -32,23 +32,17 @@ export async function POST(request: Request) {
     if (value instanceof File) file = value;
     note = String(form.get("note") ?? "").trim().slice(0, 300);
   } catch {
-    return NextResponse.json({ error: "Invalid upload." }, { status: 400 });
+    return apiError(400, "INVALID_UPLOAD");
   }
 
   if (!file) {
-    return NextResponse.json({ error: "Please select an image." }, { status: 400 });
+    return apiError(400, "IMAGE_REQUIRED");
   }
   if (!ALLOWED_TYPES.includes(file.type)) {
-    return NextResponse.json(
-      { error: "Unsupported image type. Use JPG, PNG, or WEBP." },
-      { status: 400 }
-    );
+    return apiError(400, "UNSUPPORTED_IMAGE_TYPE");
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Image is too large. Maximum size is 10 MB." },
-      { status: 400 }
-    );
+    return apiError(400, "IMAGE_TOO_LARGE");
   }
 
   let buffer: Buffer;
@@ -58,14 +52,11 @@ export async function POST(request: Request) {
     // Trust the file's actual bytes, not the client-supplied Content-Type.
     realType = sniffImageMime(buffer.subarray(0, 12));
   } catch {
-    return NextResponse.json({ error: "Invalid upload." }, { status: 400 });
+    return apiError(400, "INVALID_UPLOAD");
   }
 
   if (!realType || !ALLOWED_TYPES.includes(realType)) {
-    return NextResponse.json(
-      { error: "That file is not a valid JPG, PNG, or WEBP image." },
-      { status: 400 }
-    );
+    return apiError(400, "INVALID_IMAGE_CONTENT");
   }
 
   try {
@@ -90,11 +81,9 @@ export async function POST(request: Request) {
     return NextResponse.json(parseAnalysis(raw));
   } catch (err) {
     if (err instanceof NoApiKeyError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(400, "OPENAI_API_KEY_REQUIRED");
     }
     console.error("analyze-image error:", err);
-    // Do not leak upstream/internal error detail to the client (logged above).
-    const message = "Something went wrong analyzing your image.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "ANALYZE_IMAGE_FAILED");
   }
 }

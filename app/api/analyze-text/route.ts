@@ -3,21 +3,21 @@ import { getUserClient } from "@/lib/supabase";
 import { rateLimit } from "@/lib/rateLimit";
 import { getUserOpenAI, NoApiKeyError } from "@/lib/userOpenAI";
 import { runJsonCompletion, TEXT_SYSTEM_PROMPT, parseAnalysis } from "@/lib/openai";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   const rl = rateLimit(`ai:${auth.user.id}`);
   if (!rl.ok) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
+    return apiError(429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
   }
 
   let food: string;
@@ -25,17 +25,14 @@ export async function POST(request: Request) {
     const body = await request.json();
     food = String(body?.food ?? "").trim();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   if (!food) {
-    return NextResponse.json({ error: "Please enter a food name." }, { status: 400 });
+    return apiError(400, "FOOD_REQUIRED");
   }
   if (food.length > 200) {
-    return NextResponse.json(
-      { error: "That input is too long. Please shorten it." },
-      { status: 400 }
-    );
+    return apiError(400, "FOOD_TOO_LONG");
   }
 
   try {
@@ -47,11 +44,9 @@ export async function POST(request: Request) {
     return NextResponse.json(parseAnalysis(raw));
   } catch (err) {
     if (err instanceof NoApiKeyError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(400, "OPENAI_API_KEY_REQUIRED");
     }
     console.error("analyze-text error:", err);
-    // Do not leak upstream/internal error detail to the client (logged above).
-    const message = "Something went wrong analyzing your food.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "ANALYZE_TEXT_FAILED");
   }
 }

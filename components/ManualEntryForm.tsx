@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MAX_CALORIES_PER_ENTRY, parseEntryCalories } from "@/lib/calories";
 
 interface Props {
   /** Add the entry to the active day's log. Resolves once saved. */
@@ -22,13 +23,13 @@ export default function ManualEntryForm({ onAdd, dayLabel }: Props) {
     setSavedMsg(null);
 
     const food = name.trim();
-    const kcal = parseInt(calories, 10);
+    const kcal = parseEntryCalories(calories);
     if (!food) {
       setError("Enter a food name.");
       return;
     }
-    if (!Number.isFinite(kcal) || kcal < 0) {
-      setError("Enter calories (0 or more).");
+    if (kcal === null) {
+      setError(`Enter calories between 0 and ${MAX_CALORIES_PER_ENTRY.toLocaleString()}.`);
       return;
     }
 
@@ -46,8 +47,8 @@ export default function ManualEntryForm({ onAdd, dayLabel }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+    <form noValidate onSubmit={handleSubmit} className="space-y-3">
+      <span className="ui-eyebrow block text-brand-600 dark:text-brand-500">
         Add Manually
       </span>
 
@@ -61,12 +62,13 @@ export default function ManualEntryForm({ onAdd, dayLabel }: Props) {
           }}
           placeholder="Food name (e.g. Chicken biryani)"
           autoComplete="off"
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-brand-500/30"
+          className="ui-input flex-1"
         />
         <input
           type="number"
           inputMode="numeric"
           min={0}
+          max={MAX_CALORIES_PER_ENTRY}
           value={calories}
           onChange={(e) => {
             setCalories(e.target.value);
@@ -74,19 +76,31 @@ export default function ManualEntryForm({ onAdd, dayLabel }: Props) {
           }}
           placeholder="kcal"
           aria-label="Calories"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:w-24 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-brand-500/30"
+          className="ui-input w-full sm:w-24"
         />
         <button
           type="submit"
           disabled={saving}
-          className="shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+          aria-busy={saving}
+          className="ui-secondary min-h-11 shrink-0 px-4 py-2"
         >
           {saving ? "Adding…" : "Add"}
         </button>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {savedMsg && <p className="text-sm text-green-600">{savedMsg}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
+      {savedMsg && (
+        <p
+          role="status"
+          className="text-sm text-green-600 dark:text-green-400"
+        >
+          {savedMsg}
+        </p>
+      )}
     </form>
   );
 }

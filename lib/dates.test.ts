@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   dayKey,
   todayKey,
+  isDateKey,
   shiftDayKey,
   entriesForDay,
   listDayKeys,
@@ -26,6 +27,13 @@ describe("todayKey", () => {
   it("matches dayKey of the supplied 'now'", () => {
     const now = new Date(2025, 2, 3, 7, 15);
     expect(todayKey(now)).toBe("2025-03-03");
+  });
+});
+
+describe("isDateKey", () => {
+  it("rejects calendar dates that only match the YYYY-MM-DD shape", () => {
+    expect(isDateKey("2026-02-28")).toBe(true);
+    expect(isDateKey("2026-02-30")).toBe(false);
   });
 });
 

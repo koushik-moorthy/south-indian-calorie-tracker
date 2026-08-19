@@ -6,6 +6,7 @@ import { runJsonCompletion, ASK_SYSTEM_PROMPT } from "@/lib/openai";
 import { parseAnswer } from "@/lib/ask";
 import type { SuggestionInput } from "@/lib/suggest";
 import { NUTRIENT_FIELDS } from "@/lib/nutrition";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 
@@ -34,15 +35,14 @@ function contextLines(ctx: SuggestionInput | undefined): string[] {
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   const rl = rateLimit(`ai:${auth.user.id}`);
   if (!rl.ok) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
+    return apiError(429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
   }
 
   let question = "";
@@ -52,11 +52,11 @@ export async function POST(request: Request) {
     question = String(body?.question ?? "").trim().slice(0, 500);
     context = body?.context;
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   if (!question) {
-    return NextResponse.json({ error: "Please type a question." }, { status: 400 });
+    return apiError(400, "QUESTION_REQUIRED");
   }
 
   const userContent = [
@@ -75,11 +75,9 @@ export async function POST(request: Request) {
     return NextResponse.json(parseAnswer(raw));
   } catch (err) {
     if (err instanceof NoApiKeyError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(400, "OPENAI_API_KEY_REQUIRED");
     }
     console.error("ask error:", err);
-    // Do not leak upstream/internal error detail to the client (logged above).
-    const message = "Something went wrong answering your question.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "ASK_FAILED");
   }
 }

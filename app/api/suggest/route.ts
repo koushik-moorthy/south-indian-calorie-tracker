@@ -5,6 +5,7 @@ import { getUserOpenAI, NoApiKeyError } from "@/lib/userOpenAI";
 import { runJsonCompletion, SUGGEST_SYSTEM_PROMPT } from "@/lib/openai";
 import { parseSuggestions, type SuggestionInput } from "@/lib/suggest";
 import { NUTRIENT_FIELDS } from "@/lib/nutrition";
+import { apiError } from "@/lib/apiError";
 
 export const runtime = "nodejs";
 
@@ -38,15 +39,14 @@ function buildUserContent(input: SuggestionInput): string {
 export async function POST(request: Request) {
   const auth = await getUserClient(request);
   if (!auth) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    return apiError(401, "NOT_SIGNED_IN");
   }
 
   const rl = rateLimit(`ai:${auth.user.id}`);
   if (!rl.ok) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-    );
+    return apiError(429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
   }
 
   let input: SuggestionInput;
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     input = (await request.json()) as SuggestionInput;
     if (!input || typeof input !== "object") throw new Error("bad input");
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return apiError(400, "INVALID_REQUEST_BODY");
   }
 
   try {
@@ -66,11 +66,9 @@ export async function POST(request: Request) {
     return NextResponse.json(parseSuggestions(raw));
   } catch (err) {
     if (err instanceof NoApiKeyError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return apiError(400, "OPENAI_API_KEY_REQUIRED");
     }
     console.error("suggest error:", err);
-    // Do not leak upstream/internal error detail to the client (logged above).
-    const message = "Something went wrong generating suggestions.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "SUGGESTIONS_FAILED");
   }
 }

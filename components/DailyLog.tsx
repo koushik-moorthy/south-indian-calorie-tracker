@@ -4,12 +4,7 @@ import { useState } from "react";
 import type { LogEntry, Nutrition } from "@/lib/types";
 import { totalCalories } from "@/lib/api";
 import { sumNutrition } from "@/lib/nutrition";
-import {
-  todayKey,
-  entriesForDay,
-  shiftDayKey,
-  formatDayLabel,
-} from "@/lib/dates";
+import { todayKey, entriesForDay, shiftDayKey, formatDayLabel } from "@/lib/dates";
 import NutritionBreakdown from "./NutritionBreakdown";
 import ExportButtons from "./ExportButtons";
 import LogEntryEditor from "./LogEntryEditor";
@@ -50,19 +45,17 @@ export default function DailyLog({
   const dayNutrition = sumNutrition(dayEntries);
 
   const navBtn =
-    "flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800";
+    "ui-icon-button h-10 w-10 disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="ui-card p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          Calorie Log
-        </h2>
+        <h2 className="ui-title">Calorie Log</h2>
         {dayEntries.length > 0 && (
           <button
             type="button"
             onClick={() => onClearDay(selectedDay)}
-            className="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+            className="min-h-10 px-1 text-sm font-medium text-red-600 transition-colors hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
           >
             Clear this day
           </button>
@@ -70,7 +63,9 @@ export default function DailyLog({
       </div>
 
       {loading ? (
-        <p className="py-6 text-center text-sm text-slate-400">Loading your log…</p>
+        <p className="py-6 text-center text-sm text-slate-400">
+          Loading your log…
+        </p>
       ) : (
         <>
           {/* Day navigator */}
@@ -91,7 +86,7 @@ export default function DailyLog({
                 <button
                   type="button"
                   onClick={() => onSelectDay(today)}
-                  className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-500"
+                  className="min-h-10 px-1 text-xs font-medium text-brand-700 transition-colors hover:underline dark:text-brand-400"
                 >
                   Jump to today
                 </button>
@@ -119,7 +114,7 @@ export default function DailyLog({
                   <tr className="border-b border-slate-200 text-left text-slate-500 dark:border-slate-700 dark:text-slate-400">
                     <th className="py-2 font-medium">Food Item</th>
                     <th className="py-2 text-right font-medium">Calories</th>
-                    <th className="py-2 text-right font-medium sr-only">Remove</th>
+                    <th className="w-[6.5rem] py-2 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -137,7 +132,7 @@ export default function DailyLog({
                     ) : (
                       <tr
                         key={entry.id}
-                        className="border-b border-slate-100 dark:border-slate-800"
+                        className="border-b border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-slate-800 dark:hover:bg-slate-800/40"
                       >
                         <td className="py-2.5 text-slate-800 dark:text-slate-200">
                           {entry.foodName}
@@ -145,23 +140,23 @@ export default function DailyLog({
                         <td className="py-2.5 text-right font-medium text-slate-900 dark:text-slate-100">
                           {entry.calories.toLocaleString()}
                         </td>
-                        <td className="py-2.5 text-right">
-                          <div className="flex items-center justify-end gap-2.5">
+                        <td className="w-[6.5rem] py-2.5 text-right">
+                          <div className="grid grid-cols-2 gap-1">
                             <button
                               type="button"
                               onClick={() => setEditingId(entry.id)}
                               aria-label={`Edit ${entry.foodName}`}
-                              className="text-slate-400 transition hover:text-brand-600 dark:hover:text-brand-500"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-brand-200 bg-brand-50 px-1 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
                             >
-                              ✎
+                              Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => onRemove(entry.id)}
-                              aria-label={`Remove ${entry.foodName}`}
-                              className="text-slate-400 transition hover:text-red-600 dark:hover:text-red-400"
+                              aria-label={`Delete ${entry.foodName}`}
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-red-200 bg-red-50 px-1 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
                             >
-                              ✕
+                              Delete
                             </button>
                           </div>
                         </td>

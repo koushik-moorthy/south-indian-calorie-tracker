@@ -140,7 +140,7 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
 
   return (
     <div className="space-y-3">
-      <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+      <span className="ui-eyebrow block text-brand-600 dark:text-brand-500">
         Add Food Image
       </span>
 
@@ -148,7 +148,7 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
         <button
           type="button"
           onClick={() => setMode("upload")}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+          className={`min-h-10 rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] active:scale-[0.99] ${
             mode === "upload"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
               : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
@@ -159,7 +159,7 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
         <button
           type="button"
           onClick={() => setMode("camera")}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+          className={`min-h-10 rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] active:scale-[0.99] ${
             mode === "camera"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
               : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
@@ -184,7 +184,7 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
             }}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-6 text-center transition ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-[border-color,background-color,transform] duration-200 hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900 ${
               dragging
                 ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
                 : "border-slate-300 hover:border-brand-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-brand-500 dark:hover:bg-slate-800"
@@ -219,7 +219,7 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
         <img
           src={previewUrl}
           alt="Selected food preview"
-          className="max-h-56 w-full rounded-lg border border-slate-200 object-contain dark:border-slate-700"
+          className="max-h-56 w-full rounded-xl border border-slate-200 object-contain dark:border-slate-700"
         />
       )}
 
@@ -230,24 +230,29 @@ export default function ImageUploadForm({ onAddToLog }: Props) {
         placeholder="What's in the photo? (optional, e.g. homemade, extra ghee)"
         autoComplete="off"
         maxLength={300}
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-brand-500/30"
+        className="ui-input text-sm"
       />
 
       <button
         type="button"
         onClick={handleAnalyze}
         disabled={loading || !file}
-        className="w-full rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={loading}
+        className="ui-primary w-full"
       >
         {loading ? "Analyzing…" : "Analyze Image"}
       </button>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
 
       {result && (
-        <div ref={resultRef} className="scroll-mt-4">
-          <ResultCard result={result} onAdd={handleAdd} saving={adding} />
-        </div>
+          <div ref={resultRef} className="scroll-mt-4 pt-1" aria-live="polite">
+            <ResultCard result={result} onAdd={handleAdd} saving={adding} />
+          </div>
       )}
     </div>
   );

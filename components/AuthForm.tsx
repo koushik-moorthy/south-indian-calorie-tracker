@@ -79,11 +79,16 @@ export default function AuthForm({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="mb-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
-        {effectiveMode === "signin" ? "Sign in" : "Create your account"}
-      </h2>
-      <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+    <div className="ui-card p-6">
+      <div>
+        <p className="ui-eyebrow mb-2 text-brand-600 dark:text-brand-500">
+          {effectiveMode === "signin" ? "Welcome back" : "Get started"}
+        </p>
+        <h2 className="ui-title mb-1">
+          {effectiveMode === "signin" ? "Sign in" : "Create your account"}
+        </h2>
+      </div>
+      <p className="mb-4 mt-1 text-sm text-slate-500 dark:text-slate-400">
         {effectiveMode === "signin"
           ? "Sign in to track your daily calories."
           : "Sign up to save your API key, model, and daily log securely."}
@@ -91,7 +96,10 @@ export default function AuthForm({
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="email"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Email
           </label>
           <input
@@ -100,27 +108,33 @@ export default function AuthForm({
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+            className="ui-input"
           />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="password"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Password
           </label>
           <input
             id="password"
             type="password"
-            autoComplete={effectiveMode === "signin" ? "current-password" : "new-password"}
+            autoComplete={
+              effectiveMode === "signin" ? "current-password" : "new-password"
+            }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-500/30"
+            className="ui-input"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={loading}
+          className="ui-primary w-full"
         >
           {loading
             ? "Please wait…"
@@ -129,7 +143,11 @@ export default function AuthForm({
               : "Create account"}
         </button>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
       </form>
 
       {allowSignup ? (
@@ -141,7 +159,7 @@ export default function AuthForm({
               setMode(effectiveMode === "signin" ? "signup" : "signin");
               setError(null);
             }}
-            className="font-semibold text-brand-700 hover:underline"
+            className="min-h-10 px-1 font-semibold text-brand-700 transition-colors hover:underline dark:text-brand-400"
           >
             {effectiveMode === "signin" ? "Create an account" : "Sign in"}
           </button>

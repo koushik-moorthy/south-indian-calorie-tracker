@@ -122,12 +122,10 @@ export default function PerformanceReview({
     : [];
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="ui-card p-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            How am I doing?
-          </h2>
+          <h2 className="ui-title">How am I doing?</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             A full review of your progress so far.
           </p>
@@ -136,36 +134,46 @@ export default function PerformanceReview({
           type="button"
           onClick={handleReview}
           disabled={loading}
-          className="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={loading}
+          className="ui-primary shrink-0 px-4 py-2 text-sm"
         >
           {loading ? "Reviewing…" : "Get insights"}
         </button>
       </div>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mt-3 text-sm text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
 
       {result && (
-        <div className="mt-4 space-y-3">
-          {result.headline && (
-            <p className="font-semibold text-slate-900 dark:text-slate-100">
-              {result.headline}
-            </p>
-          )}
-          <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-            {rows.map(
-              ([label, text]) =>
-                text && (
-                  <div key={label} className="py-2">
-                    <dt className="text-xs uppercase tracking-wide text-slate-400">
-                      {label}
-                    </dt>
-                    <dd className="text-sm text-slate-700 dark:text-slate-300">{text}</dd>
-                  </div>
-                )
+          <div className="mt-4 space-y-3" aria-live="polite">
+            {result.headline && (
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
+                {result.headline}
+              </p>
             )}
-          </dl>
-          <p className="text-xs text-slate-400">Estimates, not medical advice.</p>
-        </div>
+            <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rows.map(
+                ([label, text]) =>
+                  text && (
+                    <div key={label} className="py-2">
+                      <dt className="text-xs uppercase tracking-wide text-slate-400">
+                        {label}
+                      </dt>
+                      <dd className="text-sm text-slate-700 dark:text-slate-300">
+                        {text}
+                      </dd>
+                    </div>
+                  )
+              )}
+            </dl>
+            <p className="text-xs text-slate-400">Estimates, not medical advice.</p>
+          </div>
       )}
     </section>
   );
